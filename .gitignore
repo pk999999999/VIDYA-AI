@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+.venv/
+data/
+tmp/
+node_modules/
+.eve/
+.output/
+.env*
+!.env.example
+dist/
+.neon
