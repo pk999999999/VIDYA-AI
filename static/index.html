@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SignalCut · Find the minutes that matter</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="/"><span class="brand-icon">◧</span> SignalCut<span class="beta">LOCAL</span></a>
+  <div class="workspace-label">YOUR WORKSPACE</div>
+  <nav><button class="nav active" data-view="library">▤ <span>Watch later</span><span id="nav-count">0</span></button><button class="nav" data-view="search">⌕ <span>Ask your backlog</span></button><button class="nav" data-view="plan">◷ <span>Your watch plan</span></button></nav>
+  <div class="side-note"><span class="orb"></span><strong>Your attention is valuable.</strong><p>Keep the signal.<br>Leave the rest.</p><div class="wave">▂ ▅ ▃ ▇ ▄ ▂ ▆ ▃ ▅ ▂ ▇ ▃</div></div>
+  <div class="local-note">● Local workspace<p>Stored on this computer.<br>No cloud calls in this dashboard.</p></div>
+</aside>
+<main>
+  <header><div class="breadcrumb">Workspace <span>/</span> <span id="location">Watch later</span></div><button class="primary" id="add-open">＋ Add recording</button></header>
+  <section class="heading"><div class="eyebrow">LESS WATCHING. MORE KNOWING.</div><h1>Find the minutes that matter<span>.</span></h1><p>Your backlog, filtered through what you actually care about.</p></section>
+  <form id="goal-form" class="goal-panel"><div class="goal-symbol">◎</div><div class="goal-body"><label for="goal">WHAT ARE YOU FOCUSING ON?</label><input id="goal" maxlength="1000" required placeholder="e.g. Improve onboarding and activation"></div><button class="secondary" type="submit">Update focus</button></form>
+  <section class="stats"><div><span>IN YOUR BACKLOG</span><strong id="stat-count">0 <small>recordings</small></strong></div><div><span>ORIGINAL RUNTIME</span><strong id="stat-runtime">0 <small>hours</small></strong></div><div><span>MATCH YOUR FOCUS</span><strong id="stat-match">0 <small>recordings</small></strong></div><div class="accent-stat"><span>START SMALL</span><strong>5 <small>minute watch plan</small></strong></div></section>
+  <section id="library-view">
+    <div class="section-bar"><h2>Your watch later</h2><button id="demo" class="text-button">Load fictional demo</button></div>
+    <div class="toolbar"><div class="filters" role="group" aria-label="Filter recordings"><button class="selected" data-filter="All">All recordings</button><button data-filter="Watch">Watch</button><button data-filter="Skim">Skim</button><button data-filter="Skip">Skip</button><button data-filter="Needs transcript">Needs transcript</button></div><select id="sort" aria-label="Sort recordings"><option value="score">Best match first</option><option value="duration">Shortest first</option></select></div>
+    <div id="cards" class="cards"></div>
+  </section>
+  <section id="search-view" hidden><div class="section-bar"><h2>Ask your backlog</h2><span class="muted">Exact excerpts. Traceable timestamps.</span></div><form id="search-form" class="search-form"><input id="query" required maxlength="1000" placeholder="Did anyone talk about free trials?" aria-label="Search question"><button class="primary">Find moments</button></form><p class="muted">Local keyword search includes private recordings. It does not infer an answer or verify claims.</p><div id="search-results"></div></section>
+  <section id="plan-view" hidden><div class="section-bar"><h2>A little time. A lot of signal.</h2><select id="budget" aria-label="Watch budget"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option></select></div><p class="muted" id="plan-summary"></p><div id="plan-results"></div></section>
+  <footer>Evidence first. <span>Local heuristic ranking · Claims are not fact-checked · Visuals are not analyzed</span></footer>
+</main>
+<dialog id="add-dialog"><form id="add-form"><div class="dialog-title"><h2>Add to your backlog</h2><button type="button" data-close="add-dialog" class="icon-button" aria-label="Close">×</button></div><p class="muted">Import captions for accurate timestamps. A source link alone will be saved as “Needs transcript”.</p><label>Recording title<input name="title" required maxlength="200" placeholder="A talk worth coming back to"></label><div class="form-row"><label>Duration (minutes)<input name="minutes" type="number" min="1" max="1440" required value="90"></label><label>Source link (optional)<input name="url" type="url" placeholder="https://…"></label></div><label>Caption file (.srt, .vtt, .txt)<input name="file" type="file" accept=".srt,.vtt,.txt"></label><label>Or paste timestamped excerpts<textarea name="transcript" rows="6" placeholder="[00:00] Welcome everyone.&#10;[12:30] The useful discussion starts here."></textarea></label><label class="checkbox"><input name="private" type="checkbox" checked> Private recording — block agent access and team export</label><p id="add-error" class="error" role="alert"></p><button class="primary" id="save-recording">Add recording</button></form></dialog>
+<dialog id="detail-dialog"><div id="detail"></div></dialog>
+<dialog id="draft-dialog"><div class="dialog-title"><h2>Review your team note</h2><button class="icon-button" data-close="draft-dialog" aria-label="Close">×</button></div><p class="muted">Edit before copying. Nothing is sent automatically.</p><textarea id="draft-text" rows="14" aria-label="Editable team note"></textarea><button id="copy-draft" class="primary">Copy note</button></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="/static/neon.bundle.js" defer></script>
+<script src="/static/app.js" defer></script>
+</body></html>
