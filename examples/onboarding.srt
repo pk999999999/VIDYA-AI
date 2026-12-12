@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:15,000
+Welcome everyone. Can everyone hear me?
+
+2
+00:02:00,000 --> 00:03:15,000
+To improve onboarding and activation, help customers finish one useful task before introducing advanced features.
+
+3
+00:04:00,000 --> 00:04:45,000
+We saw activation go up 3x. We have not published a source for this claim.
+
+4
+00:06:00,000 --> 00:07:00,000
+I disagree with automatic free trials. Compare a guided demo with a trial for each customer segment.
+
+5
+00:08:00,000 --> 00:08:45,000
+Enroll now in our paid programme with a discount code.
