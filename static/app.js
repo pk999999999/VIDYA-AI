@@ -39,6 +39,7 @@ function openDetail(id, start) {
   const r = state.recordings.find(x => x.id === id); if (!r) return;
   $('#detail').innerHTML = `<div class="dialog-title"><h2>${esc(r.title)}</h2><button class="icon-button" data-close="detail-dialog" aria-label="Close">×</button></div><p class="muted">${Math.round(r.duration/60)} minutes · ${esc(r.verdict)} · ${r.private ? 'Private recording' : 'Shareable recording'}</p><div class="notice">${esc(r.mode)}. Timestamp ranges reflect provided captions; sparse excerpts do not establish what happened in the gaps.</div><p>${esc(r.reason)}</p>${tags(r.warnings)}<div class="detail-actions">${!r.private ? `<button class="secondary" data-draft="${r.id}">Create team note</button>` : '<span class="muted">Team export blocked for private recordings.</span>'}<button class="danger" data-delete="${r.id}">Delete recording</button></div><div class="detail-transcript"><h3>Transcript evidence · ${r.segments.length} passages</h3>${r.segments.map(m => moment(m)).join('') || empty('No captions yet', 'No claims have been made about this recording. Re-import it with timestamped captions.')}</div>`;
   if (!$('#detail-dialog').open) $('#detail-dialog').showModal();
+  if (r.segments.length) addTranscriptSearch(r.segments);
   const captions = document.createElement('details');
   captions.className='media-area';
   captions.innerHTML=`<summary>Add or replace captions</summary><p class="muted">Use SRT, VTT, or timestamped text. Existing media is retained.</p><input id="edit-caption-file" type="file" accept=".srt,.vtt,.txt" aria-label="Caption file"><textarea id="edit-captions" rows="4" placeholder="[00:00] Transcript text" aria-label="Updated transcript"></textarea><button class="secondary" data-captions="${r.id}">Save captions</button>`;
@@ -53,8 +54,29 @@ function openDetail(id, start) {
   }
   if (start !== undefined) {
     const seg = r.segments.find(m => m.start === Number(start));
-    if (seg) { const element = $(`#moment-${seg.id}`); element?.classList.add('selected-moment'); element?.scrollIntoView({block:'center'}); }
+    if (seg) { const element = $(`#detail #moment-${seg.id}`); element?.classList.add('selected-moment'); element?.scrollIntoView({block:'center'}); }
   }
+}
+function addTranscriptSearch(segments) {
+  const transcript = $('#detail .detail-transcript');
+  const passages = Array.from(transcript.querySelectorAll('.moment'));
+  const normalize = text => text.toLowerCase().replace(/\s+/g, ' ').trim();
+  const captions = segments.map(segment => normalize(segment.text));
+  const controls = document.createElement('div');
+  controls.innerHTML = '<label>Find a phrase in this recording<input type="search" placeholder="Search caption text"></label><p class="muted" role="status"></p>';
+  transcript.querySelector('h3').after(controls);
+  const input = controls.querySelector('input');
+  const status = controls.querySelector('[role="status"]');
+  input.oninput = () => {
+    const phrase = normalize(input.value);
+    let count = 0;
+    passages.forEach((passage, index) => {
+      const matches = captions[index].includes(phrase);
+      passage.hidden = !matches;
+      if (matches) count++;
+    });
+    status.textContent = !phrase ? '' : count ? `${count} matching ${count === 1 ? 'passage' : 'passages'}` : 'No matching passages. Try a shorter phrase.';
+  };
 }
 async function loadPlan() {
   const plan = await api(`/api/plan?minutes=${$('#budget').value}`);
