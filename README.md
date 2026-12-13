@@ -17,7 +17,7 @@ Leave the server terminal open. The app binds to loopback. Stop it with Ctrl+C. 
 2. Set your focus to onboarding and activation. Compare Watch / Skim / Skip and review the reasons.
 3. Open a recording to inspect exact timestamps, quotes, unsupported claims, visual-context warnings, prerequisites, repetition, or uncertain captions.
 4. Search the backlog for disagreement or a topic; generate a five-minute watch plan.
-5. Add a recording using SRT, VTT, timestamped TXT, or pasted captions. Existing recordings support replacing captions without losing their identity or attached media.
+5. Add a public YouTube URL to fetch available captions and their real timestamps automatically. SRT, VTT, timestamped TXT, and pasted captions remain available. Existing recordings support replacing captions without losing their identity or attached media.
 6. In Neon mode, attach an MP4, WebM, MP3, WAV, or M4A file up to 100 MB. Playback uses private, short-lived signed URLs; timestamp buttons seek within the recording.
 7. Prepare an editable team note from a shareable recording. Private recordings cannot be exported as team notes or included in agent/AI evidence. Nothing is automatically sent.
 8. Open a second signed-in tab to see recording changes synchronize live.
@@ -36,7 +36,7 @@ The Neon Codex plugin provides its seven agent skills and OAuth MCP server. Exis
 
 **AI answers are deliberately unavailable for now**, as requested: Neon AI Gateway has no enabled models/credits. Search, recommendations, timestamp evidence, watch plans, captions, accounts, storage, and live synchronization work without model calls. The UI explains the unavailable state and does not invent an answer.
 
-Ranking and warning detection are transparent heuristics, not semantic understanding or independent fact checking. Missing captions remain marked as missing. The app does not analyze slides, scrape video transcripts, or automatically transcribe uploaded media. `scripts/transcribe.py` is an optional faster-whisper helper requiring a separate installation/model download; real speech transcription was not part of the verified checks.
+Ranking and warning detection are transparent heuristics, not semantic understanding or independent fact checking. YouTube import uses captions made available by YouTube; videos without accessible captions or blocked by YouTube cannot be analyzed from the URL alone. The app does not analyze slides or automatically transcribe uploaded media. `scripts/transcribe.py` is an optional faster-whisper helper requiring a separate installation/model download; real speech transcription was not part of the verified checks.
 
 `eve-agent/` contains an optional Eve agent with evidence-oriented tools. Its live model conversation requires a separately configured model provider and was not verified. For cloud API access it needs a current `SIGNALCUT_AGENT_BEARER_TOKEN`; for offline use set `SIGNALCUT_API_URL=http://127.0.0.1:8001`.
 

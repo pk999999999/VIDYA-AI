@@ -5,7 +5,9 @@ document.querySelector('main').inert = true;
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const time = (s) => `${Math.floor(s / 60).toString().padStart(2,'0')}:${Math.floor(s % 60).toString().padStart(2,'0')}`;
 async function api(path, options = {}) {
-  const response = await fetch(path, {...options,headers:{...options.headers,...await SignalCutCloud.authorization()}});
+  let response;
+  try { response = await fetch(path, {...options,headers:{...options.headers,...await SignalCutCloud.authorization()}}); }
+  catch { throw new Error('Connection failed. Keep the app server running and check your network connection, then retry.'); }
   let result;
   try { result = await response.json(); } catch { throw new Error('The local server returned an unreadable response.'); }
   if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Please check the input fields.');
@@ -103,6 +105,9 @@ $('#add-form').onsubmit = async (e) => {
     if (file.size) {
       form.set('duration',duration); form.set('private',form.has('private') ? 'true' : 'false');
       await api('/api/import',{method:'POST',body:form});
+    } else if (form.get('url') && /^(https:\/\/)?(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(form.get('url')) && !String(form.get('transcript')).trim()) {
+      const imported = await api('/api/youtube',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:form.get('title'),url:form.get('url'),private:form.has('private')})});
+      $('#add-dialog').close(); e.target.reset(); await refresh(); toast(`Imported ${imported.caption_count} real caption lines (${imported.language}). Set your focus to find useful moments.`); return;
     } else await api('/api/recordings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:form.get('title'),duration,url:form.get('url'),private:form.has('private'),transcript:form.get('transcript')})});
     $('#add-dialog').close(); e.target.reset(); await refresh(); toast('Recording added to your local backlog.');
   } catch(e) { $('#add-error').textContent = e.message; } finally { $('#save-recording').disabled = false; }

@@ -19,6 +19,7 @@ from .demo import samples
 from .engine import analyze, parse_transcript, tokens, watch_plan, stamp
 from .database import Database
 from . import auth, storage
+from .youtube import fetch_captions
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / '.env')
@@ -123,6 +124,23 @@ class Goal(BaseModel):
 
 class Captions(BaseModel):
     transcript: str = Field(min_length=1, max_length=2_000_000)
+
+class YouTubeImport(BaseModel):
+    url: str = Field(max_length=2000)
+    title: str = Field(min_length=1, max_length=200)
+    private: bool = True
+
+@app.post('/api/youtube', status_code=201)
+async def import_youtube(payload: YouTubeImport):
+    try:
+        captions = await run_in_threadpool(fetch_captions, payload.url)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    except Exception:
+        raise HTTPException(503, 'Could not retrieve YouTube captions right now. Try again or import an SRT/VTT file.') from None
+    record = {'title': payload.title, 'duration': captions['duration'], 'kind': 'YouTube',
+              'private': payload.private, 'url': payload.url, 'segments': captions['segments'], 'sample': False}
+    return {'id': save(record), 'caption_count': captions['caption_count'], 'language': captions['language']}
 
 @app.put('/api/recordings/{identity}/transcript')
 def update_transcript(identity: str, payload: Captions):
