@@ -47,6 +47,13 @@ def current_goal():
 
 @asynccontextmanager
 async def lifespan(app):
+    if os.environ.get('VERCEL') == '1':
+        required = ('DATABASE_URL', 'NEON_AUTH_BASE_URL', 'NEON_AUTH_JWKS_URL')
+        missing = [key for key in required if not os.environ.get(key, '').strip()]
+        if missing:
+            raise RuntimeError('Missing Vercel environment variables: ' + ', '.join(missing))
+        if os.environ.get('SIGNALCUT_OFFLINE') == '1':
+            raise RuntimeError('Offline mode is disabled on Vercel.')
     if auth.configured() and not os.environ.get('NEON_AUTH_JWKS_URL'):
         raise RuntimeError('NEON_AUTH_JWKS_URL is required when Neon Auth is configured.')
     initialize()
@@ -56,7 +63,13 @@ async def lifespan(app):
         db.close()
 
 app = FastAPI(title='SignalCut', lifespan=lifespan)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
+allowed_hosts = ['127.0.0.1', 'localhost', 'testserver']
+allowed_hosts += [host.strip() for host in os.environ.get('SIGNALCUT_ALLOWED_HOSTS', '').split(',') if host.strip()]
+if os.environ.get('VERCEL_URL'):
+    allowed_hosts.append(os.environ['VERCEL_URL'])
+if os.environ.get('VERCEL_PROJECT_PRODUCTION_URL'):
+    allowed_hosts.append(os.environ['VERCEL_PROJECT_PRODUCTION_URL'])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
 @app.exception_handler(SQLAlchemyError)
 async def database_error(request, exc):
@@ -213,8 +226,47 @@ def delete_recording(identity: str):
         raise HTTPException(404, 'Recording not found.')
     return {'deleted': True}
 
+MEDIA_TYPES = {'.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4'}
+
+class MediaRequest(BaseModel):
+    extension: str = Field(max_length=8)
+    key: str = Field(default='', max_length=200)
+
+def media_record(identity):
+    record = next((r for r in records() if r['id'] == identity), None)
+    if not record:
+        raise HTTPException(404, 'Recording not found.')
+    if not storage.configured():
+        raise HTTPException(409, 'Object storage is not configured.')
+    if record.get('media'):
+        raise HTTPException(409, 'This recording already has media.')
+    return record
+
+@app.post('/api/recordings/{identity}/media-upload')
+def prepare_upload(identity: str, payload: MediaRequest):
+    media_record(identity)
+    if payload.extension not in MEDIA_TYPES:
+        raise HTTPException(422, 'Unsupported media format.')
+    return storage.upload_form(auth.owner_id.get(), payload.extension, MEDIA_TYPES[payload.extension])
+
+@app.post('/api/recordings/{identity}/media-complete')
+def complete_upload(identity: str, payload: MediaRequest):
+    record = media_record(identity)
+    if payload.extension not in MEDIA_TYPES:
+        raise HTTPException(422, 'Unsupported media format.')
+    try:
+        asset = storage.inspect_upload(auth.owner_id.get(), payload.key, payload.extension, MEDIA_TYPES[payload.extension])
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    record['media'] = asset
+    if not db.update(identity, record, auth.owner_id.get()):
+        raise HTTPException(404, 'Recording not found.')
+    return {'attached': True}
+
 @app.post('/api/recordings/{identity}/media')
 async def upload_media(identity: str, file: UploadFile = File(...)):
+    if os.environ.get('VERCEL') == '1':
+        raise HTTPException(413, 'Use the direct storage upload flow.')
     record = next((r for r in await run_in_threadpool(records) if r['id'] == identity), None)
     if not record:
         raise HTTPException(404, 'Recording not found.')

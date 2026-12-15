@@ -1,0 +1,10 @@
+.env*
+.neon
+node_modules/
+eve-agent/
+dist/
+tmp/
+data/
+tests/
+.venv/
+__pycache__/

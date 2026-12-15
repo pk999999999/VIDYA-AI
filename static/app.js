@@ -107,8 +107,17 @@ document.addEventListener('click', async (event) => {
       const file = $('#media-file').files[0];
       if (!file) throw new Error('Choose a video or audio file first.');
       if (file.size > 100*1024*1024) throw new Error('Media must be at most 100 MB.');
-      const data = new FormData(); data.append('file',file); b.disabled=true;
-      try {await api(`/api/recordings/${b.dataset.upload}/media`,{method:'POST',body:data}); await refresh(); openDetail(b.dataset.upload); toast('Media uploaded to your private bucket.');} finally {b.disabled=false;}
+      const extension='.'+file.name.split('.').pop().toLowerCase(); b.disabled=true;
+      try {
+        const post=body=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        const base=`/api/recordings/${b.dataset.upload}`;
+        const {form,key}=await api(`${base}/media-upload`,post({extension}));
+        const data=new FormData(); for(const [name,value] of Object.entries(form.fields)) data.append(name,value); data.append('file',file);
+        const result=await fetch(form.url,{method:'POST',body:data});
+        if(!result.ok) throw new Error('Storage upload failed. Check bucket CORS and permissions.');
+        await api(`${base}/media-complete`,post({extension,key}));
+        await refresh(); openDetail(b.dataset.upload); toast('Media uploaded to your private bucket.');
+      } finally {b.disabled=false;}
     }
     if (b.dataset.delete && confirm('Delete this recording and its transcript from this local backlog?')) { await api(`/api/recordings/${b.dataset.delete}`,{method:'DELETE'}); $('#detail-dialog').close(); await refresh(); toast('Recording deleted'); }
     if (b.dataset.draft) { const draft = await api(`/api/recordings/${b.dataset.draft}/draft`); $('#draft-text').value = draft.text; $('#draft-dialog').showModal(); }
